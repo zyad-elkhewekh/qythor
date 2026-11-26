@@ -1,0 +1,13 @@
+Input:
+------
+INITIALIZER R 2
+U TENSOR H H
+APPLY U R
+MEASURE R RES
+
+
+Output:
+-------
+|R> = |00>
+|R> = 0.5|00>+0.5|01>+0.5|10>+0.5|11>
+Res = 01
