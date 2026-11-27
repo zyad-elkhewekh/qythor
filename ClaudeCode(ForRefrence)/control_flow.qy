@@ -1,0 +1,6 @@
+# Measure a qubit in superposition, then branch on the result
+INITIALIZE R 1
+APPLY H R
+MEASURE R M
+IF M == [1] THEN APPLY X R ELSE APPLY H R
+SHOW R

@@ -1,0 +1,6 @@
+# Bell state: (|00> + |11>) / sqrt(2). Both qubits always measure the same.
+INITIALIZE Q 2
+U TENSOR H I        # H on qubit 0, nothing on qubit 1
+APPLY U Q
+APPLY CNOT Q
+MEASURE Q RES
