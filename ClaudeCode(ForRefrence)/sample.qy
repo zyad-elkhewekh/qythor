@@ -1,5 +1,0 @@
-# The sample from the project folder
-INITIALIZE R 2
-U TENSOR H H
-APPLY U R
-MEASURE R RES

@@ -1,8 +1,0 @@
-# Every line here is invalid on purpose: run with --check
-INITIALIZE R 2
-APPLY H R             # size mismatch
-SELECT S R 1 5        # invalid qubit indices
-APPLY FOO R           # unknown operator
-MEASURE Q RES         # undefined register
-FLY R                 # unknown instruction
-IF RES == [101] THEN APPLY X R
