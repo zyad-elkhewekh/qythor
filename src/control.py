@@ -1,6 +1,5 @@
 import numpy as np
 import re
-import assembler as asm
 import operation as op
 import state as st
 
@@ -12,28 +11,43 @@ class QState:
         self.vec = np.zeros(2 ** n, dtype=complex)
         self.vec[basis_index] = 1
 
+
+variables = {}
+
+def _get(name, who): # to find register from created ones
+    if name not in variables:
+        raise ValueError(f"{who}: unknown register {name}")
+    return variables[name]
+
+
 def INITIALIZE(var, capacity=8, vals=None):
     qubits = vals if vals is not None else "0" * capacity
     state = np.zeros(2 ** len(qubits), dtype=complex)
     state[int(qubits, 2)] = 1
 
     print(f"|{var}> = |{qubits}>") # display only
-    return {"state": state, "qubits": list(range(len(qubits)))}
+    
+    register = {"state": state, "qubits": list(range(len(qubits))), "bits": qubits}
+    variables[var] = register
+    return register
 
-def SELECT(var, register, n, m):
+def SELECT(var, source, n, m):
+    register = _get(source, "SELECT")
     qubits = register["qubits"]
-
+    try:
+        n, m = int(n), int(m)
+    except (TypeError, ValueError):
+        raise ValueError("SELECT: n and m must be integers")
     if n < 0 or m < 1 or n + m > len(qubits):
         raise ValueError(f"SELECT: slice [{n}, {n + m}) is outside a {len(qubits)}-qubit register")
-
     indices = qubits[n:n + m]
-
-    print(f"|{var}> = qubits {indices}")
-    return {"state": register["state"], "qubits": indices}
+    bits = register["bits"][n:n + m]
+    variables[var] = {"state": register["state"], "qubits": indices, "bits": bits}
+    print(f"|{var}> = |{bits}>")
 
 
 # =====================================================
-variables = {}   # register name -> register dict
+#variables = {}   # register name -> register dict
 results = {}     # measurement name -> bit string, e.g. results["RES"] = "10"
 
 def do_initialize(args): # INITIALIZE R | INITIALIZE R 2 | INITIALIZE R [1101]
@@ -95,6 +109,6 @@ def CONDITIONAL(condition, ifBody, elseBody):
 # run this file and see the string of qubits how its initialized, the state vector and its difference from the qubits
 # and the slice and how it doesnt change the original state not even in size
 R = INITIALIZE('R', 4, "1101")
-S = SELECT('S', R, 1, 2)
+S = SELECT('S', 'R', 1, 2)
 print(S)
 print(R)
