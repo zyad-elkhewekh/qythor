@@ -42,7 +42,7 @@ def run_file():
 
 def main():
     while True:
-        print("\n=== Quantum Assembler ===")
+        print("\n=== Qythor Compiler ===")
         print("1. Start typing code line by line")
         print("2. Choose a file from the PC and run it")
         print("3. Exit")
