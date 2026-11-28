@@ -1,4 +1,4 @@
-def Initialize(result, Size):
+def Initialize(result, Size, bits=None):
     """
     Your Code goes here
     """
