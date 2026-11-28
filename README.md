@@ -8,7 +8,7 @@ Quantum pYTHOn emulatOR
 
 - along side a simple custom assembler for created instructions
 
-- example (here)[Input-output sample.txt]
+- example [here](Input-output\ sample.txt)   
 
 > [!IMPORTANT]
 > we must refer to chapter `7` of the book or lab `7`.
