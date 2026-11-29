@@ -16,7 +16,7 @@ Quantum pYTHOn emulatOR
 
 ## todo list:
 
-- [ ] assembler, simple window to write instructions in:
+- [X] assembler, simple window to write instructions in:
 	1. initializing/assigning operation: `INITIALIZE R n/[xxxxxxxx]` -> create list of 8 qubits with default value 0s unless defined in brackets, or define the number of qubits `n`.
 	2. slicing operation: `SELECT S R n m` -> select `m` qubits from `R` register starting from the `n`th qubit and reserve in `S`.
 	3. predefined matrices (may be more):
@@ -35,10 +35,12 @@ Quantum pYTHOn emulatOR
 > [!NOTE]
 > FINAL DELIVERABLE / SHAPE OF USABLE PRODUCT OPEN FOR DISCUSSION
 
-- [ ] emulator (assembler instructions' logic), mainly vector/matrices operations:
+- [X] emulator (assembler instructions' logic), mainly vector/matrices operations:
 	- write logic for the required instructions like we did in first 2-3 labs, applying matrix and vector multiplication while KEEPING track of values.
 
-- [ ] validator making sure it validates input either incorrect instruction syntax or impossible consecutive instructions or wrong state etc.
+- [X] validator making sure it validates input either incorrect instruction syntax or impossible consecutive instructions or wrong state etc.
+
+- [ ] [SUGGESTION] implement SHOW instruction to display matrix.
 
 - [ ] [OPTIONAL] visually represent quantum circuits or states using plots.
 

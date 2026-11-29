@@ -17,7 +17,7 @@ operators = {
     "T": np.array([[1, 0], [0, np.exp(1j * np.pi / 4)]], dtype=complex), # phase shift 45
     "S": np.array([[1, 0], [0, np.exp(1j * np.pi / 2)]], dtype=complex), # phase shift 90
     "Z": np.array([[1, 0], [0, -1]], dtype=complex), # technically phase shift 180
-    "Y": np.array([[0, np.exp(-1j)], [np.exp(1j), 0]], dtype=complex),
+    "Y": np.array([[0, -1j], [1j, 0]], dtype=complex),
     "X": np.array([[0, 1], [1, 0]], dtype=complex), # not
 }
 
