@@ -40,7 +40,7 @@ def Measure(result, matrix):
     psi[:] = [collapsed / np.linalg.norm(collapsed)]
 
     ctrl.results[result] = bits
-    return result
+    print(f"{result.capitalize()} = {bits}")
 
 def Apply(operationMatrix, operatedOnMatrix):
     reg = ctrl._get(operatedOnMatrix, "Apply")
