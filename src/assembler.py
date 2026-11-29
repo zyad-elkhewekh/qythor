@@ -69,9 +69,9 @@ def run_line(line):
         if (len(tokens) != 3):
             print("Measure requires exactly 2 arguments: result, matrix.")
             return
-        result = tokens[1]
-        matrix = tokens[2]
-        state.Measure(result, matrix)
+        matrix = tokens[1]
+        result = tokens[2]
+        state.Measure(matrix, result)
     elif (tokens[0].lower() == "apply"):
         if (len(tokens) != 3):
             print("Apply requires exactly 2 arguments: operationMatrix, Matrix Operated On.")
