@@ -12,6 +12,7 @@ def fmt_amp(amp):
 def format_state(psi):
     N = int(np.log2(len(psi)))
     terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
+    terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
     return "+".join(terms)
 
 def Measure(result, matrix):
