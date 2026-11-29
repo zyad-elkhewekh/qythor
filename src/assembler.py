@@ -17,12 +17,12 @@ def run_line(line):
         print("  MEASURE <result> <matrix>")
         print("  IF <condition> THEN <instruction> [ELSE <instruction>]")
         return
-    elif (len(tokens) < 2):
-        print(f"Unknown instruction: {tokens[0]} or missing arguments, type 'Help' for a list of instructions.")
-        return
     elif (tokens[0].lower() == "initialize"):
         if (len(tokens) > 4):
             print("Too many arguments for Initialize. Expected: result, size, [bits].")
+            return
+        if (len(tokens) < 2):
+            print("Too few arguments for Initialize. Expected at least: result.")
             return
         result = tokens[1]
         if (result in control.variables):
@@ -54,7 +54,7 @@ def run_line(line):
         operationMatrix = tokens[1]
         operatedOnMatrix = tokens[2]
         state.Apply(operationMatrix, operatedOnMatrix)
-    elif (tokens[1].lower() == "concat"):
+    elif (len(tokens) > 1 and tokens[1].lower() == "concat"):
         if (len(tokens) != 4):
             print("Concat requires exactly 3 arguments: result, matrix1, matrix2.")
             return
@@ -62,7 +62,7 @@ def run_line(line):
         matrix1 = tokens[2]
         matrix2 = tokens[3]
         operation.Concat(result, matrix1, matrix2)
-    elif (tokens[1].lower() == "tensor"):
+    elif (len(tokens) > 1 and tokens[1].lower() == "tensor"):
         if (len(tokens) != 4):
             print("Tensor requires exactly 3 arguments: result, matrix1, matrix2.")
             return
@@ -70,7 +70,7 @@ def run_line(line):
         matrix1 = tokens[2]
         matrix2 = tokens[3]
         operation.Tensor(result, matrix1, matrix2)
-    elif (tokens[1].lower() == "inverse"):
+    elif (len(tokens) > 1 and tokens[1].lower() == "inverse"):
         if (len(tokens) != 3):
             print("Inverse requires exactly 2 arguments: result, matrix.")
             return
