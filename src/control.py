@@ -10,7 +10,7 @@ class QState:
         self.vec[basis_index] = 1
 
 
-variables = {
+operators = {
     "H": np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2), # hadamard
     "CNOT": np.array([[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]], dtype=complex),
     "I": np.eye(2, dtype=complex),
@@ -19,11 +19,18 @@ variables = {
     "X": np.array([[0, 1], [1, 0]], dtype=complex), # not
 }
 
+variables = {}   # register name -> register dict
+results = {}     # measurement name -> bit string, e.g. results["RES"] = "10"
+
 def _get(name, who): # to find register from created ones
     if name not in variables:
         raise ValueError(f"{who}: unknown register {name}")
     return variables[name]
 
+def _get_op(name, who):
+    if name not in operators:
+        raise ValueError(f"{who}: unknown operator {name}")
+    return operators[name]
 
 def INITIALIZE(var, capacity=8, vals=None):
     qubits = vals if vals is not None else "0" * capacity
@@ -52,8 +59,6 @@ def SELECT(var, source, n, m):
 
 
 # =====================================================
-#variables = {}   # register name -> register dict
-results = {}     # measurement name -> bit string, e.g. results["RES"] = "10"
 
 # def not_ready(name): # courtesy of dr.Ahmed Salah :)
 #     def stub(args):

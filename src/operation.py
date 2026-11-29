@@ -7,10 +7,19 @@ def _fetch(name, who):
         raise ValueError(f"{who}: unknown variable {name}")
     return control.variables[name]
 
+def _fetch_op(name, who):
+    import control  #
+    if name not in control.operators:
+        raise ValueError(f"{who}: unknown variable {name}")
+    return control.operators[name]
 
 def _store(name, value):
     import control
     control.variables[name] = value
+
+def _store_op(name, value):
+    import control
+    control.operators[name] = value
 
 
 def _is_register(obj):
@@ -23,8 +32,8 @@ def _is_full(reg):
 
 
 def Concat(result, matrix1, matrix2):
-    a = _fetch(matrix1, "CONCAT")
-    b = _fetch(matrix2, "CONCAT")
+    a = _fetch_op(matrix1, "CONCAT")
+    b = _fetch_op(matrix2, "CONCAT")
     if _is_register(a) or _is_register(b):
         raise ValueError("CONCAT: arguments must be operation matrices, not registers")
 
@@ -36,14 +45,14 @@ def Concat(result, matrix1, matrix2):
         raise ValueError(f"CONCAT: cannot multiply {a.shape} by {b.shape}")
 
     out = a @ b
-    _store(result, out)
+    _store_op(result, out)
     print(f"{result} = {matrix1} * {matrix2}  ({out.shape[0]}x{out.shape[1]})")
     print(np.round(out, 4))
     return result
 
 def Tensor(result, matrix1, matrix2):
-    a = _fetch(matrix1, "TENSOR")
-    b = _fetch(matrix2, "TENSOR")
+    a = _fetch_op(matrix1, "TENSOR")
+    b = _fetch_op(matrix2, "TENSOR")
     if _is_register(a) or _is_register(b):
         raise ValueError("TENSOR: arguments must be operation matrices (use CONCAT for registers)")
 
@@ -53,13 +62,13 @@ def Tensor(result, matrix1, matrix2):
         raise ValueError("TENSOR: arguments must be 2D matrices")
 
     out = np.kron(a, b)
-    _store(result, out)
+    _store_op(result, out)
     print(f"{result} = {matrix1} ⊗ {matrix2}  ({out.shape[0]}x{out.shape[1]})")
     return result
 
 
 def Inverse(result, matrix):
-    u = _fetch(matrix, "INVERSE")
+    u = _fetch_op(matrix, "INVERSE")
     if _is_register(u):
         raise ValueError("INVERSE: argument must be an operation matrix, not a register")
 
@@ -70,11 +79,11 @@ def Inverse(result, matrix):
         raise ValueError("INVERSE: matrix is not unitary, so it is not a valid quantum operation")
 
     out = u.conj().T
-    _store(result, out)
+    _store_op(result, out)
     print(f"{result} = inverse({matrix})")
     return result
 def get_matrix(name):
-    m = _fetch(name, "APPLY")
+    m = _fetch_op(name, "APPLY")
     if _is_register(m):
         raise ValueError(f"APPLY: {name} is a register, not an operation matrix")
     return np.asarray(m, dtype=complex)
