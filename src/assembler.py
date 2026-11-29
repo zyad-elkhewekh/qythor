@@ -25,11 +25,36 @@ def run_line(line):
             print("Too few arguments for Initialize. Expected at least: result.")
             return
         result = tokens[1]
-        if (result in control.variables):
-            print(f"Matrix {result} already exists. Use a different name.")
+        if (result in control.operators):
+            print(f"Matrix {result} is a predefined operator. Use a different name.")
             return
-        size = int(tokens[2]) if len(tokens) > 2 else 8
-        bits = tokens[3] if len(tokens) > 3 else None
+        if (len(tokens) == 2):
+            size = 8
+            bits = None
+        elif (len(tokens) == 3 and tokens[2][0] == '['):
+            size = len(tokens[2]) - 2  # exclude brackets
+            bits = tokens[2][1:-1]  # exclude brackets
+        elif (len(tokens) == 3 and tokens[2].isdigit()):
+            if (int(tokens[2]) > 20):
+                        print("Size too large. Maximum allowed size is 20.")
+                        return
+            size = int(tokens[2])
+            bits = None
+        elif (len(tokens) == 4):
+            if (not tokens[2].isdigit()):
+                print("Size must be an integer.")
+                return
+            size = int(tokens[2])
+            if (size > 20):
+                print("Size too large. Maximum allowed size is 20.")
+                return
+            if (tokens[3][0] != '[' or tokens[3][-1] != ']'):
+                print("Bits must be enclosed in brackets [].")
+                return
+            bits = tokens[3][1:-1]  # exclude brackets
+            if (len(bits) != size):
+                print(f"Bits length {len(bits)} does not match specified size {size}.")
+                return
         control.INITIALIZE(result, size, bits)
     elif (tokens[0].lower() == "select"):
         if (len(tokens) != 5):
