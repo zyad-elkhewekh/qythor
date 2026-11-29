@@ -11,7 +11,7 @@ def fmt_amp(amp):
 
 def format_state(psi):
     N = int(np.log2(len(psi)))
-    terms = [f"{fmt_amp(amp):.4f}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
+    terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
     return "+".join(terms)
 
 def Measure(result, matrix):
@@ -37,7 +37,7 @@ def Measure(result, matrix):
     idx = tuple(idx)
     collapsed = np.zeros_like(t)
     collapsed[idx] = t[idx]
-    psi[:] = [collapsed / np.linalg.norm(collapsed)]
+    psi[:] = (collapsed / np.linalg.norm(collapsed)).reshape(-1)
 
     ctrl.results[result] = bits
     print(f"{result.capitalize()} = {bits}")

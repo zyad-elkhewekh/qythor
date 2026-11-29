@@ -78,7 +78,7 @@ def run_line(line):
         matrix = tokens[2]
         operation.Inverse(result, matrix)
     elif (tokens[0].lower() == "if"):
-        control.parse_if(line)
+        control.parse_if(line, run_line)
     else:
         print(f"Unknown instruction: {tokens[0]}, type 'Help' for a list of instructions.")
         return
