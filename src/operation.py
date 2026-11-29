@@ -23,22 +23,23 @@ def _is_full(reg):
 
 
 def Concat(result, matrix1, matrix2):
+    a = _fetch(matrix1, "CONCAT")
+    b = _fetch(matrix2, "CONCAT")
+    if _is_register(a) or _is_register(b):
+        raise ValueError("CONCAT: arguments must be operation matrices, not registers")
 
-    r1 = _fetch(matrix1, "CONCAT")
-    r2 = _fetch(matrix2, "CONCAT")
-    if not (_is_register(r1) and _is_register(r2)):
-        raise ValueError("CONCAT: both arguments must be quantum registers")
-    if not (_is_full(r1) and _is_full(r2)):
-        raise ValueError("CONCAT: cannot concatenate a SELECTed slice (it shares state with its source register)")
+    a = np.asarray(a, dtype=complex)
+    b = np.asarray(b, dtype=complex)
+    if a.ndim != 2 or b.ndim != 2:
+        raise ValueError("CONCAT: arguments must be 2D matrices")
+    if a.shape[1] != b.shape[0]:
+        raise ValueError(f"CONCAT: cannot multiply {a.shape} by {b.shape}")
 
-    state = np.kron(r1["state"], r2["state"])
-    n = len(r1["qubits"]) + len(r2["qubits"])
-    bits = r1["bits"] + r2["bits"]
-
-    _store(result, {"state": state, "qubits": list(range(n)), "bits": bits})
-    print(f"|{result}> = |{bits}>")
+    out = a @ b
+    _store(result, out)
+    print(f"{result} = {matrix1} * {matrix2}  ({out.shape[0]}x{out.shape[1]})")
+    print(np.round(out, 4))
     return result
-
 
 def Tensor(result, matrix1, matrix2):
     a = _fetch(matrix1, "TENSOR")
