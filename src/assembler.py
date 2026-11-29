@@ -19,12 +19,10 @@ def run_line(line):
     elif (len(tokens) < 2):
         print(f"Unknown instruction: {tokens[0]} or missing arguments, type 'Help' for a list of instructions.")
     elif (tokens[0].lower() == "initialize"):
-        if (len(tokens) < 3):
-            print("Initialize requires at least 2 arguments: result and size.")
-        elif (len(tokens) > 4):
+        if (len(tokens) > 4):
             print("Too many arguments for Initialize. Expected: result, size, [bits].")
         result = tokens[1]
-        size = int(tokens[2])
+        size = int(tokens[2]) if len(tokens) > 2 else 8
         bits = tokens[3] if len(tokens) > 3 else None
         control.INITIALIZE(result, size, bits)
     elif (tokens[0].lower() == "select"):
