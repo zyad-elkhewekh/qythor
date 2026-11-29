@@ -72,3 +72,8 @@ def Inverse(result, matrix):
     _store(result, out)
     print(f"{result} = inverse({matrix})")
     return result
+def get_matrix(name):
+    m = _fetch(name, "APPLY")
+    if _is_register(m):
+        raise ValueError(f"APPLY: {name} is a register, not an operation matrix")
+    return np.asarray(m, dtype=complex)
