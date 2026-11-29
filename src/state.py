@@ -14,7 +14,7 @@ def format_state(psi):
     terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
     return "+".join(terms)
 
-def Measure(result, matrix):
+def Measure(matrix, result):
 
     register = ctrl._get(matrix, "Measure")
     qubits = register["qubits"]
