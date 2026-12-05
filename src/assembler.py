@@ -93,19 +93,19 @@ def run_line(line):
     elif len(tokens) > 1 and tokens[1].lower() == "concat":
         if len(tokens) != 4:
             raise ValueError("CONCAT requires exactly 3 operands: <result> CONCAT <operator1> <operator2>.")
-        _validate_name(tokens[0], "operator")
+        _validate_name(tokens[0], "result")
         operation.Concat(tokens[0], tokens[2], tokens[3])
 
     elif len(tokens) > 1 and tokens[1].lower() == "tensor":
         if len(tokens) != 4:
             raise ValueError("TENSOR requires exactly 3 operands: <result> TENSOR <operator1> <operator2>.")
-        _validate_name(tokens[0], "operator")
+        _validate_name(tokens[0], "result")
         operation.Tensor(tokens[0], tokens[2], tokens[3])
 
     elif len(tokens) > 1 and tokens[1].lower() == "inverse":
         if len(tokens) != 3:
             raise ValueError("INVERSE requires exactly 2 operands: <result> INVERSE <operator>.")
-        _validate_name(tokens[0], "operator")
+        _validate_name(tokens[0], "result")
         operation.Inverse(tokens[0], tokens[2])
 
     elif cmd == "if":
