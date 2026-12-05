@@ -1,34 +1,66 @@
+import ast
+import operator
+import re
 import numpy as np
 
+_PHASE_RE = re.compile(r"^R\((.+)\)$")
+_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 
-def _fetch(name, who):
-    import control  #
-    if name not in control.variables:
-        raise ValueError(f"{who}: unknown variable {name}")
-    return control.variables[name]
+
+def _eval_angle(node):
+    if isinstance(node, ast.Expression):
+        return _eval_angle(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.Name) and node.id.lower() == "pi":
+        return float(np.pi)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+        return _UNARY_OPS[type(node.op)](_eval_angle(node.operand))
+    if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+        return _BIN_OPS[type(node.op)](_eval_angle(node.left), _eval_angle(node.right))
+    raise ValueError("invalid phase angle expression")
+
+
+def _parse_phase_gate(name, who):
+    """Build 2x2 phase-shift gate R(theta) = diag(1, e^(i*theta)) if name matches R(...)."""
+    m = _PHASE_RE.fullmatch(name)
+    if not m:
+        return None
+    expr = m.group(1).strip()
+    if not expr:
+        raise ValueError(f"{who}: empty angle in {name}")
+    try:
+        theta = _eval_angle(ast.parse(expr, mode="eval"))
+    except Exception:
+        raise ValueError(f"{who}: invalid phase angle in {name}") from None
+    return np.array([[1, 0], [0, np.exp(1j * theta)]], dtype=complex)
+
 
 def _fetch_op(name, who):
-    import control  #
-    if name not in control.operators:
-        raise ValueError(f"{who}: unknown variable {name}")
-    return control.operators[name]
-
-def _store(name, value):
     import control
-    control.variables[name] = value
+    if name in control.operators:
+        return control.operators[name]
+    phase = _parse_phase_gate(name, who)
+    if phase is not None:
+        return phase
+    raise ValueError(f"{who}: unknown operator {name}")
 
-def _store_op(name, value):
+
+def _store_op(result, value, who):
     import control
-    control.operators[name] = value
+    if result in control.PREDEFINED_OPERATORS or _PHASE_RE.fullmatch(result):
+        raise ValueError(f"{who}: cannot overwrite predefined operator {result}")
+    control.operators[result] = value
 
 
 def _is_register(obj):
     return isinstance(obj, dict) and "state" in obj
-
-
-def _is_full(reg):
-    n = len(reg["qubits"])
-    return reg["qubits"] == list(range(n)) and len(reg["state"]) == 2 ** n
 
 
 def Concat(result, matrix1, matrix2):
@@ -45,10 +77,11 @@ def Concat(result, matrix1, matrix2):
         raise ValueError(f"CONCAT: cannot multiply {a.shape} by {b.shape}")
 
     out = a @ b
-    _store_op(result, out)
+    _store_op(result, out, "CONCAT")
     print(f"{result} = {matrix1} * {matrix2}  ({out.shape[0]}x{out.shape[1]})")
     print(np.round(out, 4))
     return result
+
 
 def Tensor(result, matrix1, matrix2):
     a = _fetch_op(matrix1, "TENSOR")
@@ -62,7 +95,7 @@ def Tensor(result, matrix1, matrix2):
         raise ValueError("TENSOR: arguments must be 2D matrices")
 
     out = np.kron(a, b)
-    _store_op(result, out)
+    _store_op(result, out, "TENSOR")
     print(f"{result} = {matrix1} ⊗ {matrix2}  ({out.shape[0]}x{out.shape[1]})")
     return result
 
@@ -79,9 +112,11 @@ def Inverse(result, matrix):
         raise ValueError("INVERSE: matrix is not unitary, so it is not a valid quantum operation")
 
     out = u.conj().T
-    _store_op(result, out)
+    _store_op(result, out, "INVERSE")
     print(f"{result} = inverse({matrix})")
     return result
+
+
 def get_matrix(name):
     m = _fetch_op(name, "APPLY")
     if _is_register(m):

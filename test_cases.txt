@@ -23,7 +23,7 @@ APPLY X R
 Output:
 -------
 |R> = |0>
-|R> = |1>
+|R> = 1.0000|1>
 
 
 === Test 3. Starting from given bits ===
@@ -31,13 +31,13 @@ Output:
 Input:
 ------
 INITIALIZE R [101]
-SHOW R
+MEASURE R RES
 
 
 Output:
 -------
 |R> = |101>
-|R> = |101>
+Res = 101
 
 
 === Test 4. H applied twice gives back |0> (CONCAT) ===
@@ -52,22 +52,28 @@ APPLY U R
 Output:
 -------
 |R> = |0>
-|R> = |0>
+U = H * H  (2x2)
+[[ 1.+0.j -0.+0.j]
+ [-0.+0.j  1.+0.j]]
+|R> = 1.0000|0>
 
 
-=== Test 5. CONCAT order: X first, then Z ===
+=== Test 5. CONCAT order: Z * X applies X first, then Z ===
 
 Input:
 ------
 INITIALIZE R 1
-U CONCAT X Z
+U CONCAT Z X
 APPLY U R
 
 
 Output:
 -------
 |R> = |0>
-|R> = -|1>
+U = Z * X  (2x2)
+[[ 0.+0.j  1.+0.j]
+ [-1.+0.j  0.+0.j]]
+|R> = -1.0000|1>
 
 
 === Test 6. CNOT flips the target when the control is 1 ===
@@ -81,7 +87,7 @@ APPLY CNOT R
 Output:
 -------
 |R> = |10>
-|R> = |11>
+|R> = 1.0000|11>
 
 
 === Test 7. CNOT does nothing when the control is 0 ===
@@ -95,7 +101,7 @@ APPLY CNOT R
 Output:
 -------
 |R> = |01>
-|R> = |01>
+|R> = 1.0000|01>
 
 
 === Test 8. Inverse of H undoes H ===
@@ -112,7 +118,8 @@ Output:
 -------
 |R> = |0>
 |R> = 0.7071|0>+0.7071|1>
-|R> = |0>
+U = inverse(H)
+|R> = 1.0000|0>
 
 
 === Test 9. Phase shift: H, R(PI), H turns |0> into |1> ===
@@ -130,7 +137,7 @@ Output:
 |R> = |0>
 |R> = 0.7071|0>+0.7071|1>
 |R> = 0.7071|0>-0.7071|1>
-|R> = |1>
+|R> = 1.0000|1>
 
 
 === Test 10. SELECT: X on qubit 1 only ===
@@ -138,14 +145,15 @@ Output:
 Input:
 ------
 INITIALIZE R 3
-SELECT S R 1 1
-APPLY X S
+SELECT Q R 1 1
+APPLY X Q
 
 
 Output:
 -------
 |R> = |000>
-|R> = |010>
+|Q> = |0>
+|Q> applied; full state = 1.0000|010>
 
 
 === Test 11. Tensor of H and I (H on the first qubit only) ===
@@ -160,6 +168,7 @@ APPLY U R
 Output:
 -------
 |R> = |00>
+U = H ⊗ I  (4x4)
 |R> = 0.7071|00>+0.7071|10>
 
 
@@ -176,6 +185,8 @@ APPLY U3 R
 Output:
 -------
 |R> = |000>
+U = H ⊗ H  (4x4)
+U3 = U ⊗ H  (8x8)
 |R> = 0.3536|000>+0.3536|001>+0.3536|010>+0.3536|011>+0.3536|100>+0.3536|101>+0.3536|110>+0.3536|111>
 
 
@@ -192,6 +203,7 @@ APPLY CNOT R
 Output:
 -------
 |R> = |00>
+U = H ⊗ I  (4x4)
 |R> = 0.7071|00>+0.7071|10>
 |R> = 0.7071|00>+0.7071|11>
 
@@ -223,7 +235,7 @@ Output:
 -------
 |R> = |1>
 M = 1
-|R> = |0>
+|R> = 1.0000|0>
 
 
 === Test 16. IF/ELSE, other branch (measurement gives 0, so H runs) ===
@@ -242,26 +254,11 @@ M = 0
 |R> = 0.7071|0>+0.7071|1>
 
 
-=== Test 17. Controlled operation built with CONTROL ===
+=== Test 17. Measurement of the project sample (random) ===
 
 Input:
 ------
-INITIALIZE R [11]
-CX CONTROL X
-APPLY CX R
-
-
-Output:
--------
-|R> = |11>
-|R> = |10>
-
-
-=== Test 18. Measurement of the project sample (random) ===
-
-Input:
-------
-INITIALIZER R 2
+INITIALIZE R 2
 U TENSOR H H
 APPLY U R
 MEASURE R RES
@@ -270,13 +267,14 @@ MEASURE R RES
 Output:
 -------
 |R> = |00>
-|R> = 0.5|00>+0.5|01>+0.5|10>+0.5|11>
-Res = 11
+U = H ⊗ H  (4x4)
+|R> = 0.5000|00>+0.5000|01>+0.5000|10>+0.5000|11>
+Res = 01
 
 Note: Res is random: 00, 01, 10 or 11, each with probability 25%.
 
 
-=== Test 19. Bell state measurement (random, always equal bits) ===
+=== Test 18. Bell state measurement (random, always equal bits) ===
 
 Input:
 ------
@@ -290,6 +288,7 @@ MEASURE R RES
 Output:
 -------
 |R> = |00>
+U = H ⊗ I  (4x4)
 |R> = 0.7071|00>+0.7071|10>
 |R> = 0.7071|00>+0.7071|11>
 Res = 11
@@ -297,7 +296,7 @@ Res = 11
 Note: Res is random: 00 or 11, each with probability 50%. Never 01 or 10.
 
 
-=== Test 20. GHZ state measurement (random) ===
+=== Test 19. GHZ state measurement (random) ===
 
 Input:
 ------
@@ -314,9 +313,55 @@ MEASURE R RES
 Output:
 -------
 |R> = |000>
-|R> = 0.7071|000>+0.7071|100>
-|R> = 0.7071|000>+0.7071|110>
-|R> = 0.7071|000>+0.7071|111>
+|A> = |0>
+|AB> = |00>
+|BC> = |00>
+|A> applied; full state = 0.7071|000>+0.7071|100>
+|AB> applied; full state = 0.7071|000>+0.7071|110>
+|BC> applied; full state = 0.7071|000>+0.7071|111>
 Res = 111
 
 Note: Res is random: 000 or 111, each with probability 50%.
+
+
+=== Test 20. Validation and error detection ===
+
+Input (dimension mismatch):
+---------------------------
+INITIALIZE R 2
+APPLY H R
+
+Output:
+-------
+|R> = |00>
+ValueError: Apply: operation matrix H has shape (2, 2), expected (4, 4) for 2 qubits
+
+Input (invalid qubit slice):
+----------------------------
+INITIALIZE R 2
+SELECT Q R 1 2
+
+Output:
+-------
+|R> = |00>
+ValueError: SELECT: slice [1, 3) is outside a 2-qubit register
+
+Input (IF bit-width mismatch):
+------------------------------
+INITIALIZE R 2
+MEASURE R RES
+IF RES == [1] THEN APPLY CNOT R
+
+Output:
+-------
+|R> = |00>
+Res = 00
+ValueError: RES has 2 bit(s), compared to [1]
+
+Input (unknown instruction):
+----------------------------
+FOO R 1
+
+Output:
+-------
+ValueError: Unknown instruction: FOO, type 'help' for a list of instructions.

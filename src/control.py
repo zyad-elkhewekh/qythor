@@ -1,15 +1,6 @@
 import numpy as np
 import re
 
-class QState:
-    """owns the one full state vector (length 2^n). maybe is best practice to use it instead of dangling state"""
-
-    def __init__(self, n, basis_index=0):
-        self.n = n
-        self.vec = np.zeros(2 ** n, dtype=complex)
-        self.vec[basis_index] = 1
-
-
 operators = {
     "H": np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2), # hadamard
     "CNOT": np.array([[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]], dtype=complex),
@@ -21,8 +12,19 @@ operators = {
     "X": np.array([[0, 1], [1, 0]], dtype=complex), # not
 }
 
+PREDEFINED_OPERATORS = frozenset(operators)
+
 variables = {}   # register name -> register dict
 results = {}     # measurement name -> bit string, e.g. results["RES"] = "10"
+
+
+def reset():
+    """Clear registers, measurement results, and user-defined operators."""
+    variables.clear()
+    results.clear()
+    for name in list(operators):
+        if name not in PREDEFINED_OPERATORS:
+            del operators[name]
 
 def _get(name, who): # to find register from created ones
     if name not in variables:
@@ -60,13 +62,6 @@ def SELECT(var, source, n, m):
     print(f"|{var}> = |{bits}>")
 
 
-# =====================================================
-
-# def not_ready(name): # courtesy of dr.Ahmed Salah :)
-#     def stub(args):
-#         raise NotImplementedError(f"{name} is not implemented yet")
-#     return stub
-
 def parse_if(line, run):
     m = re.fullmatch(r"IF\s+(.+?)\s+THEN\s+(.+?)(?:\s+ELSE\s+(.+))?",
                      line.strip(), re.IGNORECASE)
@@ -76,7 +71,12 @@ def parse_if(line, run):
     CONDITIONAL(evaluate(cond), if_body, else_body, run)
 
 def evaluate(cond):  # RES == [10]   or   RES != [10]
-    m = re.fullmatch(r"\(?\s*(\w+)\s*(==|!=)\s*\[([01]+)\]\s*\)?", cond.strip())
+    stripped = cond.strip()
+    if stripped.startswith("(") != stripped.endswith(")"):
+        raise ValueError(f"bad condition: {cond}")
+    if stripped.startswith("("):
+        stripped = stripped[1:-1].strip()
+    m = re.fullmatch(r"(\w+)\s*(==|!=)\s*\[([01]+)\]", stripped)
     if not m:
         raise ValueError(f"bad condition: {cond}")
     name, op, bits = m.groups()
@@ -90,12 +90,3 @@ def CONDITIONAL(condition, ifBody, elseBody, run):
     body = ifBody if condition else elseBody
     if body:
         run(body)
-
-
-# ==================================== DEBUGGING / TESTING ====================================
-# run this file and see the string of qubits how its initialized, the state vector and its difference from the qubits
-# and the slice and how it doesnt change the original state not even in size
-# R = INITIALIZE('R', 4, "1101")
-# S = SELECT('S', 'R', 1, 2)
-# print(S)
-# print(R)

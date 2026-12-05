@@ -7,12 +7,13 @@ def fmt_amp(amp):
         return f"{amp.real:.4f}"
     if abs(amp.real) < 1e-10:
         return f"{amp.imag:.4f}j"
-    return f"{amp.real:.4f}+{amp.imag:.4f}j"
+    sign = "+" if amp.imag >= 0 else "-"
+    return f"({amp.real:.4f}{sign}{abs(amp.imag):.4f}j)"
 
 def format_state(psi):
     N = int(np.log2(len(psi)))
     terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
-    return "+".join(terms)
+    return "+".join(terms).replace("+-", "-")
 
 def Measure(matrix, result):
 

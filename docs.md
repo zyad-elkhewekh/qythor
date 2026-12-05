@@ -1,54 +1,55 @@
 # Qythor
 
-A quantum computer emulator and a small assembly language for it, written in Python with NumPy only.
+A quantum computer assembler and emulator based on Chapter 7 of *Quantum Computing for Computer Scientists*, written from scratch in Python with NumPy only.
 
 # Requirements
- 
+
 - Python 3 (developed and tested on 3.14)
-- NumPy: `pip install numpy`. This is the only third-party package. No quantum computing library (Qiskit, Cirq, etc.) is used, every gate and operation is implemented from scratch.
-- Tkinter, for the "write a whole program in a window" and file-picker options. It ships with Python on Windows and macOS. On Linux install it separately, e.g. `sudo apt install python3-tk` (Debian/Ubuntu) or `sudo dnf install python3-tkinter` (Fedora). Without it, the line-by-line mode and the typed file path still work, but `main.py` itself imports Tkinter, so it will not start.
- 
-Run it from the `src` folder:
- 
+- NumPy: `pip install numpy`. This is the only third-party package. No quantum computing library (Qiskit, Cirq, etc.) is used; every gate and operation is implemented from scratch.
+- Tkinter, for the "write a whole program in a window" and file-picker options. It ships with Python on Windows and macOS. On Linux install it separately, e.g. `sudo apt install python3-tk` (Debian/Ubuntu) or `sudo dnf install python3-tkinter` (Fedora). Without it, the line-by-line mode and typed file path still work, though `main.py` imports `tkinter` at startup.
+
+Run from the `src` folder:
+
 ```
 python main.py
 ```
- 
+
 # Assembler
 
-## Supported instructions:
+## Supported instructions
 
-- INITIALIZE `<register> [<size>] [<qubits>]`
-
-- SELECT `<subRegister> <register> <start_index> <length>`
-
-- APPLY `<unitary_operator_matrix> <register>`
-
-- `<result_operator>` CONCAT `<matrix1> <matrix2>`
-
-- `<result_operator>` TENSOR `<matrix1> <matrix2>`
-
-- `<result_operator>` INVERSE `<matrix>`
-
-- MEASURE `<register> <result>`
-
-- `IF <result> == [<bits>] THEN <instruction> ELSE <instruction>`
+- `INITIALIZE <register> [<size>] [<bits>]`
+- `SELECT <subregister> <register> <start> <length>`
+- `APPLY <operator> <register>`
+- `<result> CONCAT <operator1> <operator2>`
+- `<result> TENSOR <operator1> <operator2>`
+- `<result> INVERSE <operator>`
+- `MEASURE <register> <result>`
+- `IF <result> == [<bits>] THEN <instruction> [ELSE <instruction>]` (`!=` is also supported)
+- `HELP` (prints the supported instructions)
 
 ## Syntax
 
 General rules:
 
-- Instruction keywords are not case sensitive (`apply` = `APPLY`). Register and operator names are (`r` and `R` are different).
-- Qubit indices start at 0 and count from the left: in `|10>` qubit 0 is `1` and qubit 1 is `0`.
-- Registers and operators live in separate dictionaries. A register cannot be named like a predefined operator (`H`, `CNOT`, `I`, `T`, `S`, `Z`, `Y`, `X`).
-- A register holds at most 20 qubits.
-- Output notation: `|R> = ...` prints the state of register `R`, `Res = 10` prints a measurement result.
+- Instruction keywords are not case-sensitive (`apply` = `APPLY`). Register, result, and operator names are case-sensitive (`r` and `R` are different) and must be valid identifiers (letters, digits, underscores, not starting with a digit).
+- Lines starting with `#` and blank lines are ignored as comments.
+- Qubit indices start at `0` and count from the left: in `|10>`, qubit `0` is `1` and qubit `1` is `0`.
+- Registers and operators live in separate dictionaries. A register cannot be named after a predefined operator (`H`, `CNOT`, `I`, `T`, `S`, `Z`, `Y`, `X`), and predefined operators cannot be overwritten.
+- Parameterized phase-shift gates `R(<theta>)` (for example `R(PI)`, `R(PI/4)`, `R(1.57)`) can be passed directly anywhere an operator is expected.
+- A register holds between `1` and `20` qubits.
+- Output notation: `|R> = ...` prints the state of register `R`, and `Res = 10` prints a measurement result.
 
 ---
 
-- INITIALIZE `<char> <int>`*optional,default=8* `[<string_of_0_1>]`*optional,default=np.zeros*
+- `INITIALIZE <register> [<size>] [<bits>]`
 
-  Creates register `<char>` in the basis state given by the bits, or in `|0...0>`. If only the bits are given, the size is their length. If both are given they must match. Initializing an existing name replaces that register.
+  Creates `<register>` in the basis state given by `<bits>`, or in `|0...0>` if `<bits>` is omitted.
+  - If both `<size>` and `<bits>` are omitted, `<size>` defaults to `8`.
+  - If only `<bits>` is given, `<size>` is `len(bits)`.
+  - If both are given, they must match.
+  - `<size>` must be between `1` and `20`, and `<bits>` must be a non-empty string of `0`s and `1`s in brackets.
+  - Initializing an existing register name replaces that register.
 
 <details>
 <summary>example_usage</summary>
@@ -62,25 +63,25 @@ INITIALIZE C 4 [1101]
 
 </details>
 
-- SELECT `<char> <char>`*in-memory* `<int> <int>`
+- `SELECT <subregister> <register> <start> <length>`
 
-  Creates a sub-register that is a *view* of `length` qubits of the source register, starting at index `start`. It shares the source's state, so applying a gate to it changes the source. Slicing a slice works and the start index is relative to the slice.
+  Creates a sub-register that is a *view* of `<length>` qubits of `<register>`, starting at zero-based index `<start>`. It shares the source register's state vector, so applying a gate to or measuring the sub-register updates the source register. Slicing a slice is supported, with `<start>` relative to the slice.
 
 <details>
 <summary>example_usage</summary>
 
 ```
 INITIALIZE R
-SELECT S R 2 5
+SELECT Q R 2 5
 ```
 
-`S` is qubits 2 to 6 of `R`.
+`Q` selects qubits 2 through 6 of `R`.
 
 </details>
 
-- APPLY `<char> <char>`*in-memory*
+- `APPLY <operator> <register>`
 
-  Multiplies the register by the operator. For a k-qubit register (or slice) the operator must be a unitary 2^k x 2^k matrix, otherwise an error is raised.
+  Applies the unitary matrix `<operator>` to `<register>` (or sub-register). For a `k`-qubit register or slice, the operator must be a unitary `2^k x 2^k` matrix; otherwise a `ValueError` is raised.
 
 <details>
 <summary>example_usage</summary>
@@ -88,13 +89,14 @@ SELECT S R 2 5
 ```
 INITIALIZE R 1
 APPLY X R
+APPLY R(PI/4) R
 ```
 
 </details>
 
-- `<char>` CONCAT `<char>`*in-memory* `<char>`*in-memory*
+- `<result> CONCAT <operator1> <operator2>`
 
-  Sequential product, result = matrix1 x matrix2. The second matrix acts on the state first, as in `A * B * state`. Both must have the same size.
+  Sequential composition: `<result> = operator1 * operator2`. Because the operator multiplies the state vector from the left (`operator1 * operator2 * state`), `operator2` acts on the state first, followed by `operator1`. Both matrices must have compatible inner dimensions.
 
 <details>
 <summary>example_usage</summary>
@@ -105,9 +107,9 @@ U CONCAT H X
 
 </details>
 
-- `<char>` TENSOR `<char>`*in-memory* `<char>`*in-memory*
+- `<result> TENSOR <operator1> <operator2>`
 
-  Parallel product (Kronecker product), result = matrix1 ⊗ matrix2. The first matrix acts on the left qubits and the second on the right qubits. Use `I` to leave a qubit untouched.
+  Parallel composition (Kronecker product): `<result> = operator1 ⊗ operator2`. `operator1` acts on the left qubits and `operator2` acts on the right qubits. Use `I` to leave a qubit untouched.
 
 <details>
 <summary>example_usage</summary>
@@ -118,9 +120,9 @@ U TENSOR H I
 
 </details>
 
-- `<char>` INVERSE `<char>`*in-memory*
+- `<result> INVERSE <operator>`
 
-  Conjugate transpose (dagger) of a unitary matrix. It undoes the matrix.
+  Conjugate transpose (dagger / adjoint) of a square unitary matrix (`U† = U^-1`), which undoes `<operator>`. Rejects non-square or non-unitary matrices.
 
 <details>
 <summary>example_usage</summary>
@@ -131,9 +133,9 @@ V INVERSE T
 
 </details>
 
-- MEASURE `<char>`*in-memory* `<char>`
+- `MEASURE <register> <result>`
 
-  Measures the register or slice. The outcome is random with the probabilities given by the squared amplitudes, the measured qubits collapse to that outcome, and the bits are stored under the result name. Qubits that were not measured keep their remaining state.
+  Measures `<register>` or a sub-register. Outcomes are sampled randomly according to Born's rule (`|amplitude|^2`), the measured qubits collapse to the sampled outcome, the remaining state is renormalized, and the resulting bit string is stored under `<result>`. Qubits outside a measured slice preserve their relative state.
 
 <details>
 <summary>example_usage</summary>
@@ -145,9 +147,9 @@ MEASURE R RES
 
 </details>
 
-- `IF <char>`*in-memory* `==` `<[string_of_qubits]> THEN INSTRUCTION<params> ELSE INSTRUCTION<params>`
+- `IF <result> == [<bits>] THEN <instruction> [ELSE <instruction>]`
 
-  Runs the instruction after `THEN` if the stored measurement result matches the bits, otherwise the one after `ELSE` (if there is one). `!=` is also accepted. The bits must be in brackets and have the same length as the measured result, the result must have been measured earlier, and each branch is a single instruction.
+  Executes `<instruction>` after `THEN` if the stored measurement `<result>` equals `<bits>`, or the optional instruction after `ELSE` otherwise. `!=` is also supported, and optional parentheses around the condition are accepted. `<bits>` must be enclosed in brackets and have the same bit width as the stored measurement `<result>`. Each branch is a single instruction.
 
 <details>
 <summary>example_usage</summary>
@@ -163,19 +165,17 @@ IF RES == [10] THEN APPLY X Q ELSE APPLY I Q
 
 # Emulator
 
-## Classes:
+## State & Storage
 
-- QState(self, n, basis_index=0): owns the one full state vector (length 2^n).
-    - self.n = number of qubits
-    - self.vec = np.zeros(2 ** n, dtype=complex) vector of qubit states
-    - self.vec[basis_index] = 1
+- `operators {}` *python dictionary*: predefined unitary operator matrices. Operators created with `CONCAT`, `TENSOR`, and `INVERSE` are stored here. Parameterized `R(<theta>)` gates are generated on demand.
+- `PREDEFINED_OPERATORS`: immutable set of built-in gate names (`H`, `CNOT`, `I`, `T`, `S`, `Z`, `Y`, `X`).
+- `variables {}` *python dictionary*: registers created by `INITIALIZE` and `SELECT`. Each entry is `{"state": np.ndarray, "qubits": list[int], "bits": str}`. A slice shares the same `state` array as its source and tracks its own `qubits` indices.
+- `results {}` *python dictionary*: classical bit strings from `MEASURE`, e.g. `results["RES"] = "10"`. Read by `IF`.
 
-## Constants:
-
-- `operators {}` *python dictionary*: constant unitary operator matrices. Operators created with CONCAT, TENSOR and INVERSE are added here too.
+## Built-in Gates
 
 ### Hadamard -> put qubit in superposition
-- H: `np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)`
+- `H`: `np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -187,8 +187,21 @@ IF RES == [10] THEN APPLY X Q ELSE APPLY I Q
 
 </details>
 
-### Controlled not gate -> entangle qubits
-- CNOT: `np.array([[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]], dtype=complex)`
+### Phase shift R(theta) -> rotate phase of |1> by angle theta
+- `R(theta)`: `np.array([[1, 0], [0, np.exp(1j * theta)]], dtype=complex)` (supports numbers, `+ - * /`, and `PI`, e.g. `R(PI/4)`, `R(PI)`)
+
+<details>
+<summary>corresponding_matrix</summary>
+
+```
+1  0
+0  e^(i*theta)
+```
+
+</details>
+
+### Controlled-NOT -> entangle qubits
+- `CNOT`: `np.array([[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -202,8 +215,8 @@ IF RES == [10] THEN APPLY X Q ELSE APPLY I Q
 
 </details>
 
-### Identity matrix -> Tensor product when nothing connected parallel to an operator
-- I: `np.eye(2, dtype=complex)`
+### Identity -> leave specified qubits untouched
+- `I`: `np.eye(2, dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -215,8 +228,8 @@ IF RES == [10] THEN APPLY X Q ELSE APPLY I Q
 
 </details>
 
-### Phase shift 45 degrees
-- T: `np.array([[1, 0], [0, np.exp(1j * np.pi / 4)]], dtype=complex)`
+### Phase shift 45 degrees (pi/4)
+- `T`: `np.array([[1, 0], [0, np.exp(1j * np.pi / 4)]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -228,8 +241,8 @@ IF RES == [10] THEN APPLY X Q ELSE APPLY I Q
 
 </details>
 
-### Phase shift 90 degrees
-- S: `np.array([[1, 0], [0, np.exp(1j * np.pi / 2)]], dtype=complex)`
+### Phase shift 90 degrees (pi/2)
+- `S`: `np.array([[1, 0], [0, np.exp(1j * np.pi / 2)]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -243,8 +256,8 @@ e^(iπ/2) = i
 
 </details>
 
-### Phase shift 180 degrees
-- Z: `np.array([[1, 0], [0, -1]], dtype=complex)`
+### Phase shift 180 degrees (pi)
+- `Z`: `np.array([[1, 0], [0, -1]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -258,8 +271,8 @@ e^(iπ) = -1
 
 </details>
 
-### Y gate
-- Y: `np.array([[0, -1j], [1j, 0]], dtype=complex)`
+### Pauli-Y gate
+- `Y`: `np.array([[0, -1j], [1j, 0]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -271,8 +284,8 @@ i  0
 
 </details>
 
-### Not gate (classical)
-- X: `np.array([[0, 1], [1, 0]], dtype=complex)`
+### Pauli-X (NOT) gate
+- `X`: `np.array([[0, 1], [1, 0]], dtype=complex)`
 
 <details>
 <summary>corresponding_matrix</summary>
@@ -284,24 +297,21 @@ i  0
 
 </details>
 
-- `variables {}` *python dictionary*: the registers created by INITIALIZE and SELECT. Each one is `{"state": vector, "qubits": [indices], "bits": "debug string"}`. A slice shares the same `state` array as its source and only stores its own `qubits`.
+## Architecture & Functions
 
-- `results {}` *python dictionary*: measurement results by name, as bit strings, e.g. `results["RES"] = "10"`. Read by `IF`.
-
-## Functions
-
-The assembler (`assembler.py`) reads each line and calls the emulator functions below. The emulator is split over three files.
+The assembler (`assembler.py`) parses and validates each line, then calls the emulator modules below.
 
 ### control.py: registers and control flow
 
 | Function | What it does |
 |---|---|
-| `INITIALIZE(var, capacity, vals)` | Builds a 2^n state vector with a 1 at the index given by the bits and stores the register under `var`. |
-| `SELECT(var, source, n, m)` | Creates a view of `m` qubits starting at `n`, sharing the source's state. Raises an error if the slice is outside the register. |
-| `parse_if(line, run)` | Splits `IF ... THEN ... ELSE ...` into condition and bodies and passes the chosen body to `run` (the assembler's `run_line`). |
-| `evaluate(cond)` | Evaluates `RES == [bits]` or `RES != [bits]` against `results`. Fails if the result was never measured or has a different length. |
-| `CONDITIONAL(condition, ifBody, elseBody, run)` | Runs `ifBody` if the condition is true, else `elseBody` (if any). |
-| `_get(name, who)` / `_get_op(name, who)` | Look up a register / an operator by name, with a clear error if it does not exist. |
+| `INITIALIZE(var, capacity, vals)` | Builds a `2^n` complex state vector with `1` at the basis index given by the bits and stores the register under `var`. |
+| `SELECT(var, source, n, m)` | Creates a view of `m` qubits starting at `n`, sharing the source's state. Raises `ValueError` if indices are invalid or out of range. |
+| `parse_if(line, run)` | Parses `IF ... THEN ... [ELSE ...]` and executes the matching branch via `run`. |
+| `evaluate(cond)` | Evaluates `RES == [bits]` or `RES != [bits]` against `results`. Fails if the result was never measured or has a mismatched bit length. |
+| `CONDITIONAL(condition, ifBody, elseBody, run)` | Runs `ifBody` if `condition` is true, else `elseBody` (if provided). |
+| `reset()` | Clears registers, measurement results, and user-defined operators. |
+| `_get(name, who)` / `_get_op(name, who)` | Look up a register or operator by name, raising a clear `ValueError` if missing. |
 
 ### operation.py: building operators
 
@@ -309,24 +319,24 @@ The assembler (`assembler.py`) reads each line and calls the emulator functions 
 |---|---|
 | `Concat(result, m1, m2)` | Stores `m1 @ m2` as a new operator. |
 | `Tensor(result, m1, m2)` | Stores the Kronecker product `m1 ⊗ m2`. |
-| `Inverse(result, m)` | Stores the conjugate transpose. Refuses non-square or non-unitary matrices. |
-| `get_matrix(name)` | Returns a stored operator as a complex NumPy matrix. |
+| `Inverse(result, m)` | Stores the conjugate transpose (`U†`). Rejects non-square or non-unitary matrices. |
+| `get_matrix(name)` | Returns a stored or parameterized `R(theta)` operator as a complex NumPy matrix. |
 
 ### state.py: acting on the state
 
 | Function | What it does |
 |---|---|
-| `Apply(op, reg)` | Checks that the operator is unitary and 2^k x 2^k for a k-qubit register, then multiplies it into the selected qubits of the shared state vector in place. |
-| `Measure(reg, result)` | Computes the probability of each outcome from the squared amplitudes, samples one at random, zeroes the other amplitudes of the measured qubits, renormalizes, and stores the bits in `results`. |
-| `format_state(psi)` / `fmt_amp(amp)` | Print a state vector as a sum of amplitudes times basis states, skipping zero amplitudes. |
+| `Apply(operationMatrix, operatedOnMatrix)` | Verifies the operator is unitary and `2^k x 2^k` for a `k`-qubit register/slice, then evolves the selected qubits in place using tensor contraction. |
+| `Measure(matrix, result)` | Computes marginal probabilities from squared amplitudes, samples an outcome, collapses and renormalizes the state vector, and stores the bits in `results`. |
+| `format_state(psi)` / `fmt_amp(amp)` | Formats a state vector in ket notation, skipping zero amplitudes. |
 
 ### assembler.py and main.py
 
 | Function | What it does |
 |---|---|
-| `run_line(line)` | Parses one instruction, checks its arguments and calls the matching function above. |
-| `run_program(lines)` | Runs a list of lines in order. |
-| `main()` | Menu: type instructions line by line, write a whole program in a window, or run a program file. |
+| `run_line(line)` | Parses and validates one instruction, then dispatches it to the emulator. |
+| `run_program(lines)` | Executes a sequence of instruction lines in order. |
+| `main()` | Interactive menu: type instructions line by line, write a full program in a Tkinter editor window, or run a program file (catching and printing errors without crashing). |
 
 # Examples of quantum assembly programs and their corresponding execution results
 
@@ -476,7 +486,25 @@ Res = 11
 
 Measuring `A` collapsed the whole shared state, so the later `MEASURE R RES` always agrees with `M`.
 
-### 7. Errors the assembler catches
+### 7. Phase shift with `R(theta)`
+
+`H`, then `R(PI)`, then `H` turns `|0>` into `|1>`:
+
+```
+INITIALIZE R 1
+APPLY H R
+APPLY R(PI) R
+APPLY H R
+```
+
+```
+|R> = |0>
+|R> = 0.7071|0>+0.7071|1>
+|R> = 0.7071|0>-0.7071|1>
+|R> = 1.0000|1>
+```
+
+### 8. Errors the assembler catches
 
 An operator whose size does not match the register is rejected before anything is changed:
 
@@ -499,7 +527,21 @@ IF RES == [1] THEN APPLY CNOT R
 ```
 
 ```
+|R> = |00>
+Res = 00
 ValueError: RES has 2 bit(s), compared to [1]
+```
+
+Invalid qubit indices in `SELECT` or invalid instructions/operands are also caught cleanly:
+
+```
+INITIALIZE R 2
+SELECT Q R 1 2
+```
+
+```
+|R> = |00>
+ValueError: SELECT: slice [1, 3) is outside a 2-qubit register
 ```
 
 To apply a 1-qubit gate to a 2-qubit register, either `SELECT` the qubit first (examples 2, 3 and 6) or build a 4x4 operator with `TENSOR` (example 1).

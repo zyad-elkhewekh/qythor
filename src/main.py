@@ -1,6 +1,7 @@
 import tkinter as tk
 
 import assembler
+import control
 
 
 def type_code():
@@ -9,7 +10,10 @@ def type_code():
         line = input(">>> ")
         if line.strip().lower() == "back":
             return
-        assembler.run_line(line)
+        try:
+            assembler.run_line(line)
+        except Exception as e:
+            print(f"{type(e).__name__}: {e}")
 
 
 def write_program():
@@ -23,7 +27,11 @@ def write_program():
     def run():
         lines = box.get("1.0", tk.END).splitlines()
         print("\nRunning program\n")
-        assembler.run_program(lines)
+        control.reset()
+        try:
+            assembler.run_program(lines)
+        except Exception as e:
+            print(f"{type(e).__name__}: {e}")
 
     tk.Button(window, text="Run", command=run).pack(pady=(0, 10))
     window.mainloop()
@@ -56,7 +64,11 @@ def run_file():
         print(f"Could not open file: {e}")
         return
     print(f"\nRunning {path}\n")
-    assembler.run_program(lines)
+    control.reset()
+    try:
+        assembler.run_program(lines)
+    except Exception as e:
+        print(f"{type(e).__name__}: {e}")
 
 
 def main():
