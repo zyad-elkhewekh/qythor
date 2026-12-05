@@ -1,4 +1,7 @@
+import tkinter as tk
+
 import assembler
+import control
 
 
 def type_code():
@@ -7,14 +10,37 @@ def type_code():
         line = input(">>> ")
         if line.strip().lower() == "back":
             return
-        assembler.run_line(line)
+        try:
+            assembler.run_line(line)
+        except Exception as e:
+            print(f"{type(e).__name__}: {e}")
+
+
+def write_program():
+    """Open a window, write the whole program in it, press Run."""
+    window = tk.Tk()
+    window.title("Qythor - write your program")
+
+    box = tk.Text(window, width=60, height=20)
+    box.pack(padx=10, pady=10)
+
+    def run():
+        lines = box.get("1.0", tk.END).splitlines()
+        print("\nRunning program\n")
+        control.reset()
+        try:
+            assembler.run_program(lines)
+        except Exception as e:
+            print(f"{type(e).__name__}: {e}")
+
+    tk.Button(window, text="Run", command=run).pack(pady=(0, 10))
+    window.mainloop()
 
 
 def choose_file():
     try:
-        import tkinter
         from tkinter import filedialog
-        root = tkinter.Tk()
+        root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
         path = filedialog.askopenfilename(
@@ -38,24 +64,32 @@ def run_file():
         print(f"Could not open file: {e}")
         return
     print(f"\nRunning {path}\n")
-    assembler.run_program(lines)
+    control.reset()
+    try:
+        assembler.run_program(lines)
+    except Exception as e:
+        print(f"{type(e).__name__}: {e}")
+
 
 def main():
     while True:
         print("\n=== Qythor Compiler ===")
         print("1. Start typing code line by line")
-        print("2. Choose a file from the PC and run it")
-        print("3. Exit")
+        print("2. Write a whole program in a window and run it")
+        print("3. Choose a file from the PC and run it")
+        print("4. Exit")
         choice = input("Choose an option: ").strip()
         if choice == "1":
             type_code()
         elif choice == "2":
-            run_file()
+            write_program()
         elif choice == "3":
+            run_file()
+        elif choice == "4":
             print("Goodbye!")
             return
         else:
-            print("Please enter 1, 2 or 3.")
+            print("Please enter 1, 2, 3 or 4.")
 
 
 if __name__ == "__main__":

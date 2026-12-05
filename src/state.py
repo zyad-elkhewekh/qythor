@@ -7,14 +7,15 @@ def fmt_amp(amp):
         return f"{amp.real:.4f}"
     if abs(amp.real) < 1e-10:
         return f"{amp.imag:.4f}j"
-    return f"{amp.real:.4f}+{amp.imag:.4f}j"
+    sign = "+" if amp.imag >= 0 else "-"
+    return f"({amp.real:.4f}{sign}{abs(amp.imag):.4f}j)"
 
 def format_state(psi):
     N = int(np.log2(len(psi)))
-    terms = [f"{fmt_amp(amp):.4f}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
-    return "+".join(terms)
+    terms = [f"{fmt_amp(amp)}|{i:0{N}b}>" for i, amp in enumerate(psi) if abs(amp) > 1e-10]
+    return "+".join(terms).replace("+-", "-")
 
-def Measure(result, matrix):
+def Measure(matrix, result):
 
     register = ctrl._get(matrix, "Measure")
     qubits = register["qubits"]
@@ -37,10 +38,10 @@ def Measure(result, matrix):
     idx = tuple(idx)
     collapsed = np.zeros_like(t)
     collapsed[idx] = t[idx]
-    psi[:] = [collapsed / np.linalg.norm(collapsed)]
+    psi[:] = (collapsed / np.linalg.norm(collapsed)).reshape(-1)
 
     ctrl.results[result] = bits
-    return result
+    print(f"{result.capitalize()} = {bits}")
 
 def Apply(operationMatrix, operatedOnMatrix):
     reg = ctrl._get(operatedOnMatrix, "Apply")
@@ -62,4 +63,3 @@ def Apply(operationMatrix, operatedOnMatrix):
         print(f"|{operatedOnMatrix}> = {format_state(psi)}")
     else:
         print(f"|{operatedOnMatrix}> applied; full state = {format_state(psi)}")
-        

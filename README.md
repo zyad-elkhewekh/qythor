@@ -1,45 +1,47 @@
-# Hello QYTHOR!
+# QYTHOR
 
-Quantum pYTHOn emulatOR
+**Quantum pYTHOn emulatOR** — a from-scratch Quantum Computer Assembler and State-Vector Emulator written in Python with NumPy, following Chapter 7 of *Quantum Computing for Computer Scientists*.
 
-## this repo houses:
+## Features
 
--  a trivial quantum computing emulator written in python
+- **Quantum Assembler (`src/assembler.py`)**:
+  - Register allocation and initialization: `INITIALIZE <register> [<size>] [<bits>]` (1–20 qubits, default 8).
+  - Sub-register slicing (including nested slices): `SELECT <subregister> <register> <start> <length>`.
+  - Operator combinators: `CONCAT` (sequential composition), `TENSOR` (Kronecker product), `INVERSE` (conjugate transpose / adjoint).
+  - Unitary gate application: `APPLY <operator> <register>`.
+  - Born-rule quantum measurement with state collapse: `MEASURE <register> <result>`.
+  - Classical conditional branching: `IF <result> == [<bits>] THEN <instruction> [ELSE <instruction>]` (also supports `!=`).
+  - Input validation for unknown instructions, invalid operand counts/types, invalid register/operator names, out-of-bounds qubit indices, non-unitary matrices, and dimension mismatches.
+- **Quantum Emulator (`src/control.py`, `src/operation.py`, `src/state.py`)**:
+  - Full `2^n` complex state-vector simulation (configurable number of qubits, 1–20) with no quantum frameworks (no Qiskit, Cirq, etc.).
+  - Built-in gates: `H` (Hadamard), `X`, `Y`, `Z`, `S`, `T`, `I` (Identity), `CNOT` (Controlled-NOT), and parameterized phase shift `R(<theta>)` (e.g. `R(PI/4)`, `R(PI)`).
+- **Interactive Runner (`src/main.py`)**:
+  - Line-by-line interactive prompt, Tkinter multi-line editor window, and file runner.
 
-- along side a simple custom assembler for created instructions
+## Project Structure
 
-- example [here](Input-output\ sample.txt)   
+- [src/main.py](src/main.py) — CLI menu, Tkinter program editor, and file runner
+- [src/assembler.py](src/assembler.py) — Instruction parser, syntax validator, and dispatcher
+- [src/control.py](src/control.py) — Quantum registers, built-in gates, slicing, and `IF`/`ELSE` control flow
+- [src/operation.py](src/operation.py) — `CONCAT`, `TENSOR`, `INVERSE`, and `R(theta)` matrix builder
+- [src/state.py](src/state.py) — `APPLY` tensor contraction, `MEASURE` Born-rule sampling & collapse, state formatting
+- [docs.md](docs.md) — Full language specification, emulator architecture, and worked examples
+- [test_cases.txt](test_cases.txt) — Sample quantum circuits and validation test cases with expected outputs
+- [Input-output sample.txt](Input-output%20sample.txt) — Quick sample program and output
 
-> [!IMPORTANT]
-> we must refer to chapter `7` of the book or lab `7`.
-> it is almost a requirement to read either of them to understand what we'll be doing.
+## How to Run
 
-## todo list:
+Install NumPy (the only external dependency):
 
-- [ ] assembler, simple window to write instructions in:
-	1. initializing/assigning operation: `INITIALIZE R n/[xxxxxxxx]` -> create list of 8 qubits with default value 0s unless defined in brackets, or define the number of qubits `n`.
-	2. slicing operation: `SELECT S R n m` -> select `m` qubits from `R` register starting from the `n`th qubit and reserve in `S`.
-	3. predefined matrices (may be more):
-		- H -> hadamard `1/sqrt(2) * [[1,-1], [1,1]]` 
-		- CNOT -> controlled not `[ [1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0] ]`
-		-  R(0) -> pahse shift
-		-  I -> identity
-	4. sequential product: `U CONCAT H CNOT` -> store in U product of multiplying H and CNOT as if they were connected in series in a circuit.
-	5. parallel product: `U TENSOR H CNOT` -> store in U product of multiplying H and CNOT as if they were connected in parallel in a circuit.
-	6. dagger: `U1 INVERSE U2` -> compute in U1 the inverse (dagger = adjoint = transpose+conjugate) of U2, such that U1 = U2_dagger.
-	7. measurement: `MEASURE R RES` -> measure the state vector `R` and store in `RES` where the mesurment is the highest coefficient (probability) meaning the vector is most likely to be in this state.
-	8. mult. state vector (register or subregister) with unitary matrix operator U: `APPLY U R` -> apply the operator U (for example can be H) on vector R, putting it in super position.
-	9. control structure: `IF RES == [10] THEN APPLY CNOT R ELSE APPLY H R`.
-	10. simple window (cli like) to write these instructions in to be then interpreted by the emulator.
+```bash
+pip install numpy
+```
 
-> [!NOTE]
-> FINAL DELIVERABLE / SHAPE OF USABLE PRODUCT OPEN FOR DISCUSSION
+Run from the `src` directory:
 
-- [ ] emulator (assembler instructions' logic), mainly vector/matrices operations:
-	- write logic for the required instructions like we did in first 2-3 labs, applying matrix and vector multiplication while KEEPING track of values.
+```bash
+cd src
+python main.py
+```
 
-- [ ] validator making sure it validates input either incorrect instruction syntax or impossible consecutive instructions or wrong state etc.
-
-- [ ] [OPTIONAL] visually represent quantum circuits or states using plots.
-
-- [ ] [SUGGESTION] create visual based assembler along side visual representation of circuit (drag and drop instructions, gates and circuit formation).
+See [docs.md](docs.md) for full syntax documentation and execution examples.
